@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>陳柏睿 | 個人前端作品集</title>
+    
+    <style>
+        /* === 1. 極簡色彩與 iOS 毛玻璃變數 === */
+        :root {
+            --bg-color: #fdfdfd;
+            --glass-bg: rgba(255, 255, 255, 0.4); 
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --glass-highlight: rgba(255, 255, 255, 0.7);
+            --glass-shine: rgba(255, 255, 255, 0.55);
+            --text-main: #1d1d1f;
+            --text-muted: #86868b;
+            --gold-primary: #c59b27;
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --bg-gradient: radial-gradient(circle at 20% 40%, rgba(212, 175, 55, 0.1) 0%, transparent 50%),
+                           radial-gradient(circle at 80% 60%, rgba(0, 0, 0, 0.05) 0%, transparent 50%);
+
+            /* 彈簧阻尼曲線 */
+            --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --spring-soft: cubic-bezier(0.22, 1.4, 0.36, 1);
+            --press: cubic-bezier(0.4, 0, 0.2, 1); /* 按壓專用沉穩曲線 */
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #080808;
+            --glass-bg: rgba(30, 30, 30, 0.45); 
+            --glass-border: rgba(212, 175, 55, 0.15); 
+            --glass-highlight: rgba(255, 255, 255, 0.12);
+            --glass-shine: rgba(255, 255, 255, 0.1);
+            --text-main: #f5f5f7;
+            --text-muted: #a1a1a6;
+            --card-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            --bg-gradient: radial-gradient(circle at 10% 30%, rgba(212, 175, 55, 0.12) 0%, transparent 50%),
+                           radial-gradient(circle at 90% 70%, rgba(255, 255, 255, 0.03) 0%, transparent 50%);
+        }
+
+        html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            background-image: var(--bg-gradient); 
+            background-attachment: fixed; 
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        /* === 2. 滾動大標題 (Large Title) 與導覽列 === */
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 40px; 
+            position: sticky; top: 0; z-index: 1000;
+            background: transparent; border-bottom: 1px solid transparent;
+            transition: all 0.4s var(--spring);
+        }
+        
+        /* 滾動後才出現的毛玻璃與底線 */
+        header.scrolled {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid var(--glass-border);
+            box-shadow: inset 0 1px 0 0 var(--glass-highlight), 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        /* 導覽列中間的小標題 (平常隱藏，滾動才出現) */
+        .header-title {
+            position: absolute; left: 50%; transform: translate(-50%, 20px);
+            font-size: 1.1em; font-weight: 700; color: var(--text-main);
+            opacity: 0; transition: all 0.4s var(--spring); pointer-events: none;
+        }
+        header.scrolled .header-title { opacity: 1; transform: translate(-50%, 0); }
+
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a {
+            color: var(--text-main); text-decoration: none; font-weight: 600;
+            font-size: 0.95em; opacity: 0.7; transition: all 0.3s ease;
+        }
+        .nav-links a:hover { opacity: 1; color: var(--gold-primary); }
+
+        /* 大標題區塊 */
+        .large-title-container {
+            max-width: 1200px; margin: 0 auto; padding: 20px 20px 10px 20px;
+            transition: opacity 0.3s, transform 0.4s;
+        }
+        .large-title { font-size: 2.8em; font-weight: 800; margin: 0; letter-spacing: 1px; color: var(--text-main); }
+        .large-title span { color: var(--gold-primary); font-weight: 300; }
+
+        /* === 3. iOS 真實物理開關 (Toggle Switch) === */
+        .theme-switch-wrapper { display: flex; align-items: center; gap: 10px; }
+        .theme-switch { position: relative; display: inline-block; width: 56px; height: 32px; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(150, 150, 150, 0.2); 
+            border: 1px solid var(--glass-border);
+            border-radius: 34px; transition: 0.4s var(--spring);
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 24px; width: 24px; left: 3px; bottom: 3px;
+            background-color: var(--text-main); border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: 0.5s var(--spring);
+            display: flex; justify-content: center; align-items: center;
+        }
+        /* 開關按下時的微縮阻尼 */
+        .slider:active:before { width: 32px; }
+        
+        /* 深色模式(勾選狀態) */
+        input:checked + .slider { background-color: var(--gold-primary); border-color: var(--gold-primary); }
+        input:checked + .slider:before { transform: translateX(24px); background-color: #fff; }
+        input:checked + .slider:active:before { transform: translateX(16px); }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 10px 20px 40px 20px; }
+
+        /* 個人介紹 */
+        .intro-section {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border-radius: 32px; /* 連續圓角 (Squircle) */
+            padding: 40px 50px; margin-bottom: 50px;
+            box-shadow: var(--card-shadow), inset 0 1px 0 0 var(--glass-highlight);
+        }
+        .intro-section h2 { color: var(--gold-primary); margin: 0 0 15px 0; font-size: 1.6em; }
+        .intro-section p { font-size: 1.1em; line-height: 1.8; margin: 0; }
+
+        /* === 4. iOS 膠囊滑動指示器 (Segmented Control) === */
+        .filter-wrapper {
+            position: relative; display: inline-flex; align-items: center;
+            background: rgba(150, 150, 150, 0.1); 
+            padding: 6px; border-radius: 40px; border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            margin: 0 auto 40px auto;
+        }
+        
+        /* 獨立滑動的金色膠囊背景 */
+        .filter-indicator {
+            position: absolute; top: 6px; left: 6px; height: calc(100% - 12px);
+            background: var(--gold-primary); border-radius: 30px;
+            transition: all 0.5s var(--spring); z-index: 1;
+            box-shadow: 0 4px 12px rgba(197, 155, 39, 0.4);
+        }
+
+        .filter-btn {
+            position: relative; z-index: 2; background: transparent; border: none;
+            color: var(--text-main); padding: 10px 24px; border-radius: 30px;
+            cursor: pointer; font-size: 0.95em; font-weight: 600;
+            transition: color 0.3s ease, transform 0.2s;
+        }
+        .filter-btn:active { transform: scale(0.92); }
+        .filter-btn.active { color: #fff; }
+        [data-theme="light"] .filter-btn.active { color: #000; }
+
+        /* === 5. 質感網格與「卡片按壓回饋」 === */
+        .restaurant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 25px; }
+
+        .restaurant-grid:hover .card { opacity: 0.6; filter: blur(2px) grayscale(10%); transform: scale(0.98); }
+        .restaurant-grid .card:hover {
+            opacity: 1; filter: blur(0) grayscale(0);
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5), inset 0 1px 0 0 var(--glass-highlight);
+            z-index: 2;
+        }
+
+        .card {
+            position: relative; background: var(--glass-bg);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px; /* iOS 連續圓角 */
+            padding: 12px; overflow: hidden;
+            box-shadow: var(--card-shadow), inset 0 1px 0 0 var(--glass-highlight);
+            /* 正常狀態下的平滑過渡 */
+            transition: transform 0.55s var(--spring), box-shadow 0.45s ease, filter 0.4s ease, opacity 0.4s ease;
+            display: flex; flex-direction: column; cursor: pointer;
+        }
+        
+        /* 🌟 核心：卡片點擊時的實體按壓感 (App Icon Press) 🌟 */
+        .card:active {
+            transform: scale(0.94) translateY(0) !important; 
+            filter: brightness(0.8) !important;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3) !important;
+            transition: transform 0.15s var(--press), filter 0.15s, box-shadow 0.15s !important;
+        }
+
+        .card::after {
+            content: ''; position: absolute; top: 0; left: -75%; width: 50%; height: 100%;
+            background: linear-gradient(115deg, transparent 20%, var(--glass-shine) 50%, transparent 80%);
+            transform: skewX(-15deg); transition: left 0.85s var(--spring-soft);
+            pointer-events: none; z-index: 3;
+        }
+        .card:hover::after { left: 125%; }
+
+        .img-container { width: 100%; height: 260px; border-radius: 22px; overflow: hidden; }
+        .img-container img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--spring); }
+        .card:hover .img-container img { transform: scale(1.08); } 
+
+        .card-footer { padding: 16px 8px 8px 8px; display: flex; justify-content: space-between; align-items: center; }
+        .card-title { font-size: 1.15em; font-weight: 600; margin: 0; color: var(--text-main); }
+        
+        .action-icon {
+            color: var(--text-main); font-size: 1em; text-decoration: none;
+            background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.05); 
+            width: 38px; height: 38px; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            transition: background 0.3s ease, color 0.3s ease, transform 0.5s var(--spring);
+        }
+        .action-icon:hover { background: var(--text-main); color: var(--bg-color); transform: scale(1.15) translateY(-2px); }
+        
+        /* 按鈕點擊按壓感 */
+        .action-icon:active { transform: scale(0.85); transition: transform 0.1s var(--press); }
+
+        #lightbox {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            z-index: 9999; display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        #lightbox.active { opacity: 1; pointer-events: auto; }
+        #lightbox img {
+            max-width: 90%; max-height: 90%; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            transform: scale(0.85); transition: transform 0.55s var(--spring);
+        }
+        #lightbox.active img { transform: scale(1); }
+        #lightbox-close {
+            position: absolute; top: 30px; right: 40px; color: white;
+            font-size: 40px; cursor: pointer; font-weight: 200; transition: transform 0.4s var(--spring);
+        }
+        #lightbox-close:hover { transform: scale(1.2) rotate(90deg); }
+        #lightbox-close:active { transform: scale(0.85) rotate(90deg); }
+
+        .scroll-fade { opacity: 0; transform: translateY(35px) scale(0.96); transition: opacity 0.6s ease, transform 0.7s var(--spring); }
+        .scroll-fade.is-visible { opacity: 1; transform: translateY(0) scale(1); }
+
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <header id="main-header">
+        <div class="nav-links">
+            <a href="#about">關於我</a>
+            <a href="#gallery">影像藝廊</a>
+        </div>
+        
+        <div class="header-title">Portfolio</div>
+
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="themeToggle">
+                <input type="checkbox" id="themeToggle" />
+                <div class="slider"></div>
+            </label>
+        </div>
+    </header>
+
+    <div class="large-title-container" id="largeTitle">
+        <h1 class="large-title">陳柏睿 <span>Portfolio</span></h1>
+    </div>
+
+    <div class="container">
+        
+        <section id="about" class="intro-section scroll-fade">
+            <h2>👨‍💻 關於我</h2>
+            <p>哈囉！我是 <strong>陳柏睿</strong>，目前就讀五專資工三甲。<br>
+            平時熱愛攝影與發掘美食。<br>
+            這個單頁式網站 (SPA) 結合了我的前端網頁設計技術，收錄了我跑店的足跡與愛店的攝影圖集。</p>
+        </section>
+
+        <section id="gallery" style="text-align: center;">
+            <div class="filter-wrapper scroll-fade">
+                <div class="filter-indicator" id="filterIndicator"></div>
+                <div id="filterContainer" style="display: flex; position: relative; z-index: 2;"></div>
+            </div>
+
+            <div class="restaurant-grid" id="restaurantGrid" style="text-align: left;"></div>
+        </section>
+
+    </div>
+
+    <div id="lightbox">
+        <span id="lightbox-close">×</span>
+        <img id="lightbox-img" src="" alt="Enlarged Photo">
+    </div>
+
+<script>
+    /* === 1. 完美修正的資料庫 === */
+    const restaurants = [
+        { name: "多麼胖咖啡", category: "早午餐", img: "20260501_123331.jpg", city: "台南" },
+        { name: "秤秤咖啡店", category: "咖啡廳", img: "20260519_111439.jpg", city: "台南" },
+        { name: "二木咖啡", category: "咖啡廳", img: "20260523_165223.jpg", city: "高雄", mapUrl: "https://share.google/yrTVlhhqx06TtB9ob" },
+        { name: "波吼早午餐", category: "早午餐", img: "Screenshot_20260619_074113_Instagram.jpg", city: "台南" },
+        { name: "BELLINI Pasta", category: "義式料理", img: "Screenshot_20260619_074145_Instagram.jpg", city: "台南" },
+        { name: "Moka Café", category: "咖啡廳", img: "20260619_143157.jpg", city: "台南" }
+    ];
+
+    /* === 2. 滾動大標題邏輯 === */
+    const header = document.getElementById('main-header');
+    const largeTitle = document.getElementById('largeTitle');
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 50) {
+            header.classList.add('scrolled');
+            largeTitle.style.opacity = '0';
+        } else {
+            header.classList.remove('scrolled');
+            largeTitle.style.opacity = '1';
+        }
+    });
+
+    /* === 3. 深淺色實體開關 === */
+    const themeToggle = document.getElementById('themeToggle');
+    const htmlElement = document.documentElement;
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    
+    // 設定初始狀態：深色模式時 checkbox 為 checked
+    htmlElement.setAttribute('data-theme', savedTheme);
+    themeToggle.checked = (savedTheme === 'dark');
+
+    themeToggle.addEventListener('change', (e) => {
+        const newTheme = e.target.checked ? 'dark' : 'light';
+        htmlElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+    });
+
+    /* === 4. 膠囊滑動指示器與渲染 === */
+    const filterContainer = document.getElementById('filterContainer');
+    const filterIndicator = document.getElementById('filterIndicator');
+    const restaurantGrid = document.getElementById('restaurantGrid');
+    const categories = ['全部', ...new Set(restaurants.map(r => r.category))];
+
+    function updateIndicator(activeBtn) {
+        if(!activeBtn) return;
+        filterIndicator.style.left = activeBtn.offsetLeft + 'px';
+        filterIndicator.style.width = activeBtn.offsetWidth + 'px';
+    }
+
+    categories.forEach((cat, index) => {
+        const btn = document.createElement('button');
+        btn.className = `filter-btn ${cat === '全部' ? 'active' : ''}`;
+        btn.textContent = cat;
+        
+        btn.onclick = () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            updateIndicator(btn); // 觸發膠囊滑動
+            renderCards(cat === '全部' ? restaurants : restaurants.filter(r => r.category === cat));
+        };
+        filterContainer.appendChild(btn);
+
+        // 畫面剛載入時，將膠囊定位在「全部」按鈕上
+        if (cat === '全部') {
+            setTimeout(() => updateIndicator(btn), 50); 
+        }
+    });
+
+    // 視窗縮放時重新計算膠囊位置
+    window.addEventListener('resize', () => {
+        const activeBtn = document.querySelector('.filter-btn.active');
+        updateIndicator(activeBtn);
+    });
+
+    /* 卡片渲染 */
+    function renderCards(data) {
+        restaurantGrid.innerHTML = ''; 
+        data.forEach(item => {
+            const customUrl = item.mapUrl ? `'${item.mapUrl}'` : 'null';
+            const card = document.createElement('div');
+            card.className = 'card scroll-fade';
+            card.innerHTML = `
+                <div class="img-container" onclick="openLightbox('${item.img}')">
+                    <img src="${item.img}" alt="${item.name}" loading="lazy">
+                </div>
+                <div class="card-footer">
+                    <h3 class="card-title">${item.name}</h3>
+                    <button class="action-icon" onclick="event.stopPropagation(); openMap('${item.name}', '${item.city}', ${customUrl})" title="Google 地圖定位">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            `;
+            // 加入點擊卡片本身的縮放觸發
+            card.addEventListener('mousedown', () => card.style.transform = "scale(0.94)");
+            card.addEventListener('mouseup', () => card.style.transform = "");
+            card.addEventListener('mouseleave', () => card.style.transform = "");
+            
+            restaurantGrid.appendChild(card);
+        });
+        setTimeout(applyScrollAnimation, 50);
+    }
+
+    /* === 5. 精準地圖邏輯 === */
+    window.openMap = function(name, city, customUrl) {
+        if (customUrl) {
+            window.open(customUrl, '_blank');
+        } else {
+            const query = encodeURIComponent(name + ' ' + city);
+            const mapUrl = `https://www.google.com/maps/search/?api=1&query=${query}`;
+            window.open(mapUrl, '_blank');
+        }
+    }
+
+    /* === 6. 燈箱特效 === */
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    window.openLightbox = function(imgSrc) {
+        lightboxImg.src = imgSrc;
+        lightbox.classList.add('active');
+        document.body.style.overflow = 'hidden'; 
+    }
+
+    lightboxClose.onclick = closeLightbox;
+    lightbox.onclick = function(e) { if(e.target !== lightboxImg) closeLightbox(); }
+
+    function closeLightbox() {
+        lightbox.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    /* === 7. 滾動淡入 === */
+    function applyScrollAnimation() {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1, rootMargin: "0px 0px -20px 0px" });
+        document.querySelectorAll('.scroll-fade').forEach(el => observer.observe(el));
+    }
+
+    window.onload = () => renderCards(restaurants);
+</script>
+</body>
+</html>
